@@ -1,0 +1,5 @@
+# Chỉ đưa trang lên GitHub. Hóa đơn và mọi file khác ở lại trên máy.
+*
+!.gitignore
+!README.md
+!index.html

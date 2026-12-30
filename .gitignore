@@ -7,3 +7,11 @@
 !pdfjs/pdf.min.mjs
 !pdfjs/pdf.worker.min.mjs
 !pdfjs/LICENSE
+!ocr/
+!ocr/tesseract.min.js
+!ocr/worker.min.js
+!ocr/tesseract-core-lstm.wasm.js
+!ocr/tesseract-core-simd-lstm.wasm.js
+!ocr/tesseract-core-relaxedsimd-lstm.wasm.js
+!ocr/vie.traineddata.gz
+!ocr/LICENSE

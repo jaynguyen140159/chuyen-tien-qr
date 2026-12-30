@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'self'; worker-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
 <meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
 <title>Tạo mã QR chuyển tiền</title>
 <style>
@@ -60,11 +60,13 @@ summary{cursor:pointer;font-weight:600}
 <section class="card">
 <label for="msg"><h2>Dán tin nhắn Zalo</h2></label>
 <textarea id="msg" placeholder="Ví dụ: Ck giúp anh 5tr, stk 0123456789 MB Bank, NGUYEN VAN A, nội dung tiền hàng T12"></textarea>
+<div style="display:flex;gap:12px;align-items:center;margin-top:10px;flex-wrap:wrap"><button id="invBtn">Đọc hóa đơn (PDF, XML)</button><input type="file" id="invPick" accept=".pdf,.xml,application/pdf,text/xml" multiple hidden><span class="mute">hoặc kéo file thả vào trang</span></div>
+<p class="mute" id="invMsg" role="status" style="margin:8px 0 0;white-space:pre-line"></p>
 <p class="mute" style="margin-top:12px;margin-bottom:0">Hoặc nhập tay, sửa lại ở đây:</p>
 <div class="f" id="form" style="margin-top:8px">
 <label>Số tài khoản<input id="acct" class="num" autocomplete="off"></label>
 <div class="pick"><label for="bin">Ngân hàng</label><input id="bin" role="combobox" aria-expanded="false" aria-controls="opts" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Gõ tên, ví dụ: vcb, techcom"><div id="opts" role="listbox" aria-label="Ngân hàng" hidden></div></div>
-<label>Số tiền<span class="money"><input id="amount" class="num" autocomplete="off" placeholder="5.000.000 hoặc 5tr"><b>VNĐ</b></span></label>
+<label>Số tiền<span class="money"><input id="amount" class="num" inputmode="numeric" autocomplete="off" placeholder="5.000.000 hoặc 5tr"><b>VNĐ</b></span></label>
 <label>Người nhận (không bắt buộc)<input id="name" autocomplete="off"></label>
 <div class="wide"><label for="memo">Nội dung</label><input id="memo" autocomplete="off"><div id="chips" role="group" aria-label="Nội dung có sẵn"></div></div>
 </div>
@@ -318,6 +320,52 @@ function qrMatrix(text){
   fmt(best);flip(best);return m;
 }
 
+// ---------- Đọc hóa đơn ----------
+const foldUp=t=>plain(t).toUpperCase(),tidy=t=>t.replace(/^[\s:.,;\-–|*_/()]+|[\s:.,;\-–|*_/()]+$/g,"");
+const amountsIn=f=>[...f.matchAll(/(?<![\d.,])(\d{1,3}([.,])\d{3}(?:\2\d{3})*|\d{4,13})(?:(?!\2)[.,]0{1,2})?(?![\d%]|[.,]\d)/g)].map(m=>+m[1].replace(/\D/g,""));
+// "Mười hai triệu năm trăm nghìn đồng" -> 12500000; đọc không trọn thì trả null.
+function fromWords(t){
+  const D={KHONG:0,MOT:1,HAI:2,BA:3,BON:4,TU:4,NAM:5,LAM:5,NHAM:5,SAU:6,BAY:7,TAM:8,CHIN:9};let total=0,g=0,d=null,seen=false;
+  for(const w of foldUp(t).split(/[^A-Z]+/).filter(Boolean)){
+    if(w in D){if(d!==null)return null;d=D[w];seen=true;continue}
+    if(w==="MUOI"){g+=(d??1)*10;d=null;seen=true}else if(w==="TRAM"){g+=(d??0)*100;d=null}else if(w==="LINH"||w==="LE"){}
+    else if(w==="NGHIN"||w==="NGAN"){total+=(g+(d??0))*1e3;g=0;d=null}else if(w==="TRIEU"){total+=(g+(d??0))*1e6;g=0;d=null}
+    else if(w==="TY"||w==="TI"){total=(total+g+(d??0))*1e9;g=0;d=null}
+    else if(w==="DONG"||w==="CHAN"){const n=total+g+(d??0);return seen&&n>0?n:null}else if(seen)return null}
+  return null;
+}
+function parseInvoice(raw){
+  const L=raw.map(x=>x.normalize("NFC").trim()).filter(Boolean),F=L.map(foldUp),n=L.length,v={name:"",bank:"",acct:"",number:"",mst:"",amount:null,hints:[]};
+  let buyer=F.findIndex(x=>/NGUOI MUA|DON VI MUA|BEN MUA|KHACH HANG|\bBUYER|CUSTOMER/.test(x));if(buyer<0)buyer=n;
+  // Chỉ lấy tài khoản ở phần bên bán hoặc phần hướng dẫn chuyển khoản, không lấy của bên mua.
+  const zone=new Set(Array.from({length:buyer},(_,i)=>i));
+  for(let i=buyer;i<n;i++)if(/THONG TIN (CHUYEN KHOAN|TAI KHOAN|THANH TOAN)|CHUYEN KHOAN (VAO|DEN|TOI)|THU HUONG|BENEFICIARY/.test(F[i]))for(let j=i;j<Math.min(n,i+6);j++)zone.add(j);
+  const Z=[...zone].sort((a,b)=>a-b),org=/^(CONG TY|CTY|HO KINH DOANH|HKD|DOANH NGHIEP|CHI NHANH|HTX|HOP TAC XA|CO SO|CUA HANG|TRUNG TAM|VAN PHONG)\b/;
+  const label=/(TEN )?(DON VI|NGUOI|BEN) (BAN( HANG)?|THU HUONG)( \([^)]*\))?\s*[:.]|SELLER\)?\s*:|CHU TAI KHOAN[^:]*:|BENEFICIARY[^:]*:/;let at=-1;
+  for(const i of Z){const m=label.exec(F[i]);if(m){const t=tidy(L[i].slice(m.index+m[0].length));if(t.length>3){v.name=t;at=i;break}}}
+  if(!v.name)for(const i of Z)if(org.test(F[i])&&!/GIAI PHAP HOA DON|PHAT HANH BOI/.test(F[i])){v.name=tidy(L[i]);at=i;break}
+  if(at>=0&&at+1<buyer&&v.name===v.name.toUpperCase()&&L[at+1]===L[at+1].toUpperCase()&&!/[:\d]|HOA DON|INVOICE|DIA CHI/.test(F[at+1])&&!org.test(F[at+1]))v.name+=" "+tidy(L[at+1]);
+  const acc=/(?:SO TAI KHOAN|SO TK|\bSTK|TAI KHOAN(?: SO)?|\bTK\b|ACCOUNT(?: NO\.?| NUMBER)?|A\/C)[^\d]{0,40}(\d(?:[ .\-]?\d){5,18})(?!\d)/,found=[];
+  for(const i of Z){const m=acc.exec(F[i]);if(!m)continue;const a=m[1].replace(/\D/g,"");
+    let b=tidy(L[i].slice(m.index+m[0].length)).replace(/^(mở )?tại\s*:?\s*/i,"");
+    if(!/\p{L}/u.test(b)){const j=[i+1,i-1,i+2].find(j=>zone.has(j)&&/NGAN HANG|BANK|TMCP/.test(F[j])&&!acc.test(F[j]));if(j!==undefined)b=tidy(L[j].replace(/^[^:]*:/,""))}
+    if(!found.some(x=>x[0]===a))found.push([a,b])}
+  if(found.length)[v.acct,v.bank]=found[0];
+  if(found.length>1)v.hints.push(`Hóa đơn ghi ${found.length} tài khoản, đang lấy tài khoản đầu tiên`);
+  for(const p of [/CON PHAI (THANH TOAN|TRA)|SO TIEN (CAN|PHAI) THANH TOAN/,/TONG.{0,45}THANH TOAN|TOTAL PAYMENT|GRAND TOTAL|TOTAL AMOUNT/,/^TONG CONG|^TONG TIEN\b/]){
+    if(v.amount!==null)break;
+    for(let i=0;i<n;i++)if(p.test(F[i])&&!/BANG CHU|IN WORDS/.test(F[i])){
+      if(/\b(USD|EUR|JPY|CNY)\b/.test(F[i])){v.hints.push("Có thể là ngoại tệ, hãy tự nhập số tiền");break}
+      const a=amountsIn(F[i]).at(-1)??(i+1<n&&!F[i+1].includes(":")?amountsIn(F[i+1]).at(-1):undefined);if(a!==undefined){v.amount=a;break}}}
+  const w=F.findIndex(x=>/BANG CHU|IN WORDS/.test(x)),t=w<0?"":L.slice(w,w+3).join(" "),num=w<0?null:fromWords(t.slice(t.indexOf(":")+1));
+  if(num===null)v.hints.push("Chưa đối chiếu được với số tiền bằng chữ");
+  else if(v.amount===null||F.some(x=>amountsIn(x).includes(num)))v.amount=num;
+  else if(v.amount!==num)v.hints.push("Số tiền bằng số và bằng chữ không khớp");
+  for(const x of F){const m=/(?:^|\s)(?:SO HOA DON|SO)\s*(?:\([^)]*\))?\s*[:.]\s*(\d{1,8})(?!\d)|INVOICE NO\.?\)?\s*[:.]?\s*(\d{1,8})(?!\d)/.exec(x);if(m){v.number=m[1]||m[2];break}}
+  for(const i of Z){const m=/(?:MA SO THUE|MST|TAX CODE)[^\d]{0,25}(\d(?: ?\d){9}(?:-\d{3})?)/.exec(F[i]);if(m){v.mst=m[1].replace(/ /g,"");break}}
+  return v;
+}
+
 // ---------- Kiểm tra một khoản ----------
 function check(it,list,book,history,prefix){
   const errors=[],warns=[];let changed=false;
@@ -394,21 +442,26 @@ $("bin").onblur=()=>{closeBanks();const it=cur(),t=$("bin").value;
   if(it.bin)$("bin").value=bankOf(it.bin)[1]};
 for(const f of FIELDS) if(f!=="bin") $(f).oninput=()=>{const it=cur();it[f]=f==="acct"?cleanAcct($(f).value):$(f).value;it.verified=false;it.fromBook=false;if(f!=="name"&&f!=="memo")it.hint="";if(f==="acct"){fillName(it);$("name").value=it.name}save();show()};
 // Tự thêm dấu chấm khi gõ. Chỉ chạm vào số thuần, hoặc số đang có sẵn dấu chấm hàng nghìn, để "1.5tr" không thành "15tr".
-let lastAmount="";
-const GROUPED=/^\d{1,3}(\.\d{3})+$/,typed=$("amount").oninput;
-$("amount").onfocus=()=>{lastAmount=$("amount").value};
-$("amount").oninput=()=>{
+let lastAmount="",auto=false;
+const GROUPED=/^\d{1,3}(\.\d{3})+$/,typed=$("amount").oninput,dots=d=>d.replace(/^0+(?=\d)/,"").replace(/\B(?=(\d{3})+$)/g,".");
+$("amount").onfocus=()=>{lastAmount=$("amount").value;auto=GROUPED.test(lastAmount)};
+$("amount").oninput=e=>{
+  if(e?.isComposing) return; // bộ gõ tiếng Việt đang ghép chữ, chờ gõ xong
   const b=$("amount"),v=b.value;
-  if(/^\d+$/.test(v)||(GROUPED.test(lastAmount)&&/^[\d.]+$/.test(v))){
-    const digits=v.replace(/\D/g,""),left=v.slice(0,b.selectionStart).replace(/\D/g,"").length;
-    b.value=digits.replace(/^0+(?=\d)/,"").replace(/\B(?=(\d{3})+$)/g,".");
-    let p=0,n=left-(digits.length-b.value.replace(/\D/g,"").length);while(n>0&&p<b.value.length)if(b.value[p++]!==".")n--;
-    b.setSelectionRange(p,p);
-  }
+  if(/^\d+$/.test(v)||(GROUPED.test(lastAmount)&&/^[\d., ]+$/.test(v))){
+    const digits=v.replace(/\D/g,""),left=v.slice(0,b.selectionStart).replace(/\D/g,"").length,out=dots(digits);
+    if(out!==v){b.value=out;
+      let p=0,n=left-(digits.length-out.replace(/\D/g,"").length);while(n>0&&p<out.length)if(out[p++]!==".")n--;
+      b.setSelectionRange(p,p)}
+    auto=GROUPED.test(out);
+  }else if(auto&&GROUPED.test(lastAmount)&&/^[\d.]+\s*[a-zđ]/i.test(v)){ // dấu chấm do trang tự thêm: "1.500" + "tr" là 1500tr
+    b.value=v.replace(/^[\d.]+/,x=>x.replace(/\./g,""));auto=false;
+  }else auto=false;
   lastAmount=b.value;typed();
 };
-// Rời ô thì "5tr" thành "5.000.000".
-$("amount").onblur=()=>{const n=readAmount($("amount").value);if(n!==null){$("amount").value=lastAmount=n.toLocaleString("vi-VN");if(cur().amount!==lastAmount){cur().amount=lastAmount;save();show()}}};
+$("amount").addEventListener("compositionend",()=>$("amount").oninput());
+// Rời ô thì "5tr" thành "5.000.000". Không vẽ lại trang ở đây, nếu không nút đang bấm sẽ bị thay mất.
+$("amount").onblur=()=>{const n=readAmount($("amount").value);if(n!==null){$("amount").value=lastAmount=n.toLocaleString("vi-VN");if(cur().amount!==lastAmount){cur().amount=lastAmount;save()}}};
 $("msg").oninput=()=>load($("msg").value);
 
 function load(text){
@@ -462,7 +515,7 @@ function lists(){
 // ---------- Lưu khoản đã chuyển, đặt tên ----------
 function nameForm(title,hint,ok,skip,skipText,value=""){
   const i=el("input",{value,placeholder:hint,autocomplete:"off"}),f=el("form",{className:"ask"},el("label",{},title,i),el("div",{className:"two"},el("button",{type:"submit",className:"main",textContent:"Lưu"}),el("button",{type:"button",textContent:skipText,onclick:skip})));
-  f.onsubmit=e=>{e.preventDefault();ok(i.value.trim())};return f;
+  f.onsubmit=e=>{e.preventDefault();const v=i.value.trim();if(key(v))return ok(v);i.focus();if(!f.querySelector(".msg"))f.append(el("div",{className:"msg bad",textContent:"Hãy gõ tên trước khi lưu."}))};return f;
 }
 // Tên đã lưu gần nhất của một tài khoản.
 const savedName=id=>S.history.findLast(e=>e.to===id&&e.name)?.name||"";
@@ -470,7 +523,8 @@ function finish(it,c){
   const id=it.bin+"|"+it.acct,name=it.name.trim();
   S.history.push({id:it.id,to:id,amount:c.amount,date:new Date().toLocaleDateString("vi-VN"),at:Date.now(),name,memo:c.memo});
   if(name) rename(id,name,false);else S.book["#"+id]=[id];
-  S.items=S.items.filter(i=>i!==it);if(!S.items.length)S.items=[make({})];S.sel=S.items[0].id;save();draw();$("msg").focus();
+  S.items=S.items.filter(i=>i!==it);if(!S.items.length)S.items=[make({})];S.sel=S.items[0].id;save();shown=10;$("find").value="";draw();
+  $("invMsg").textContent=saveOk?`Đã lưu ${name||it.acct} · ${vnd(c.amount)} vào sổ.`:"Trình duyệt không cho lưu sổ.";$("msg").focus();
 }
 // Đặt tên cho tài khoản: điền vào các khoản chưa có tên, hoặc đổi tên mọi khoản khi người dùng tự sửa.
 function rename(id,name,all){
@@ -525,7 +579,7 @@ function drawHistory(){
     nm.onclick=()=>{const f=nameForm("Tên cho tài khoản "+acct,"Ví dụ: Anh Nam xe dầu",n=>{if(key(n)){rename(e.to,n,true);save();show()}},()=>drawHistory(),"Thôi",e.name||"");nm.closest(".line").replaceWith(f);f.querySelector("input").select()};
     again.title="Điền lại người nhận và nội dung, bạn nhập số tiền mới";undo.title="Gỡ khỏi sổ nếu bấm nhầm";
     again.onclick=()=>{const o=cur(),n=make({bin,acct,name:e.name||"",memo:/\d{1,2}\/\d{4}/.test(e.memo||"")?"":e.memo||""});if(empty(o))S.items[S.items.indexOf(o)]=n;else S.items.push(n);S.sel=n.id;save();draw();scrollTo(0,0);$("amount").focus()};
-    undo.onclick=()=>{if(!confirm(`Gỡ khoản ${vnd(e.amount)} cho ${e.name||acct} khỏi sổ? Không lấy lại được.`))return;
+    undo.onclick=()=>{if(undo.textContent==="Gỡ"){undo.textContent="Bấm lần nữa để gỡ";undo.style.color="var(--bad)";setTimeout(()=>{undo.textContent="Gỡ";undo.style.color=""},4000);return}
       S.history=S.history.filter(z=>z!==e);
       if(!S.history.some(z=>z.to===e.to)) for(const k in S.book){S.book[k]=S.book[k].filter(v=>v!==e.to);if(!S.book[k].length)delete S.book[k]}
       save();show()};
@@ -543,6 +597,47 @@ $("export").onclick=()=>{
   const d=new Date(),a=el("a",{href:URL.createObjectURL(new Blob([u],{type:"text/csv"})),download:`da-chuyen-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}.csv`});
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 };
+
+// ---------- Đọc file hóa đơn trên trang ----------
+function invoiceXML(text){
+  const d=new DOMParser().parseFromString(text,"text/xml"),q=(p,t)=>[...(p?.getElementsByTagNameNS("*",t)||[])][0],g=(p,t)=>q(p,t)?.textContent.trim()||"";
+  const ban=q(d,"NBan");if(!ban||!g(ban,"Ten"))return null;
+  const v={name:g(ban,"Ten"),mst:g(ban,"MST"),acct:g(ban,"STKNHang"),bank:g(ban,"TNHang"),number:g(d,"SHDon"),amount:null,hints:[]},cur=g(d,"DVTTe"),t=Number(g(q(d,"TToan"),"TgTTTBSo"));
+  if(cur&&cur!=="VND")v.hints.push(`Hóa đơn ngoại tệ ${cur}, hãy tự nhập số tiền`);else if(t>0)v.amount=Math.round(t);
+  if(g(q(d,"TTHDLQuan"),"TCHDon"))v.hints.push("Là hóa đơn thay thế hoặc điều chỉnh, kiểm tra lại số cần trả");
+  return v;
+}
+async function pdfLines(file){
+  const lib=await import("./pdfjs/pdf.min.mjs");lib.GlobalWorkerOptions.workerSrc=new URL("pdfjs/pdf.worker.min.mjs",location.href).href;
+  const doc=await lib.getDocument({data:await file.arrayBuffer(),isEvalSupported:false}).promise,out=[];
+  for(let n=1;n<=Math.min(doc.numPages,5);n++){
+    const t=(await (await doc.getPage(n)).getTextContent()).items.filter(i=>i.str?.trim()).map(i=>({s:i.str,x:i.transform[4],y:i.transform[5],w:i.width,h:i.height||10})).sort((a,b)=>b.y-a.y),rows=[];
+    for(const i of t){const r=rows.at(-1);if(r&&Math.abs(r[0].y-i.y)<Math.min(r[0].h,i.h)*.5)r.push(i);else rows.push([i])}
+    for(const r of rows){r.sort((a,b)=>a.x-b.x);out.push(r.reduce((l,i,k)=>{const p=r[k-1];return l+(p&&i.x-p.x-p.w>i.h*.15?" ":"")+i.s},"").replace(/\s+/g," "))}
+  }
+  const pages=doc.numPages;await doc.loadingTask.destroy();return {lines:out,pages};
+}
+async function readInvoices(files){
+  const list=[],bad=[];$("invMsg").textContent="Đang đọc hóa đơn...";
+  const xml=f=>/\.xml$/i.test(f.name)?0:1;
+  for(const f of [...files].sort((a,b)=>xml(a)-xml(b))){
+    try{let v;
+      if(!xml(f)){v=invoiceXML(await f.text());if(!v){bad.push(f.name+": không phải hóa đơn điện tử");continue}}
+      else if(/\.pdf$/i.test(f.name)){const {lines,pages}=await pdfLines(f);if(lines.join("").length<40){bad.push(f.name+": là bản scan, trang chưa đọc được chữ trong ảnh");continue}v=parseInvoice(lines);if(pages>5)v.hints.push("File dài, chỉ đọc 5 trang đầu")}
+      else{bad.push(f.name+": trang mới đọc được PDF và XML");continue}
+      const same=v.mst&&+v.number&&list.find(o=>o.mst===v.mst&&+o.number===+v.number);
+      if(same){if(!same.acct){same.acct=v.acct;same.bank=v.bank}if(v.amount&&same.amount&&v.amount!==same.amount)same.hints.push(`Số tiền khác nhau giữa ${same.file} và ${f.name}`);continue}
+      list.push({...v,file:f.name});
+    }catch(e){bad.push(f.name+(location.protocol==="file:"?": hãy mở trang bằng link GitHub để đọc PDF":": không mở được, file hỏng hoặc có mật khẩu"))}
+  }
+  const add=list.map(v=>fillName(make({name:v.name,bankText:v.bank,bin:findBank(v.bank),acct:cleanAcct(v.acct),amount:v.amount?v.amount.toLocaleString("vi-VN"):"",memo:v.number?"TT HD "+v.number:"",src:v.file,hint:v.hints.join(". ")})));
+  if(add.length){S.items=S.items.filter(i=>!empty(i)).concat(add);S.sel=add[0].id;save();draw()}
+  $("invMsg").textContent=[add.length?`Đã đọc ${add.length} hóa đơn.`:"",...bad].filter(Boolean).join("\n");
+}
+$("invBtn").onclick=()=>$("invPick").click();
+$("invPick").onchange=async()=>{const f=[...$("invPick").files];$("invPick").value="";if(f.length)await readInvoices(f)};
+addEventListener("dragover",e=>{if(e.dataTransfer?.types.includes("Files"))e.preventDefault()});
+addEventListener("drop",e=>{if(e.dataTransfer?.files.length){e.preventDefault();readInvoices(e.dataTransfer.files)}});
 
 // ---------- Sao lưu, khôi phục ----------
 const backupText=()=>JSON.stringify({app:STORE,v:1,history:S.history,book:S.book,memos:S.memos});

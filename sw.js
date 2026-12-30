@@ -1,6 +1,6 @@
 // Cho app mở được khi mất mạng. Trang luôn ưu tiên bản mới trên mạng, thư viện nặng thì giữ bản đã tải.
 // Đổi thư viện trong pdfjs/ hoặc ocr/ thì tăng số ở LIB.
-const PAGE="page-v1",LIB="lib-v1",FILES=["./","vietqr.js","manifest.webmanifest","icons/icon-192.png","icons/icon-180.png"];
+const PAGE="page-v1",LIB="lib-v1",FILES=["./","vietqr.js","qr/jsQR.js","manifest.webmanifest","icons/icon-192.png","icons/icon-180.png"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(PAGE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:"reload"})))).then(()=>self.skipWaiting())));
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>/^(page|lib)-v/.test(n)&&n!==PAGE&&n!==LIB).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
 self.addEventListener("fetch",e=>{

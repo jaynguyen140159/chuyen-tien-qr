@@ -4,7 +4,7 @@ App tạo mã VietQR cho khoản cần chuyển và khoản cần nhận. Mở t
 
 Dùng thử: https://jaynguyen140159.github.io/chuyen-tien-qr/
 
-- **Chuyển tiền:** dán tin nhắn, đọc hóa đơn (ảnh, PDF, XML) hoặc nhập tay. Quét mã bằng app ngân hàng, chỉ còn nhập OTP.
+- **Chuyển tiền:** dán tin nhắn, dán ảnh mã QR, đọc hóa đơn (ảnh, PDF, XML) hoặc nhập tay. Quét mã bằng app ngân hàng, chỉ còn nhập OTP.
 - **Nhận tiền:** tạo mã có số tiền và mã nhận diện riêng. Nối SePay thì nhân viên thấy ngay khách đã trả hay chưa.
 - **Sổ chi:** lưu khoản đã chuyển, tìm lại, cảnh báo trả trùng, tải về Excel.
 
@@ -18,7 +18,7 @@ Tin nhắn, hóa đơn và sổ nằm trên máy người dùng. Trang chỉ g�
 | Android | Mở bằng Chrome, bấm ba chấm, chọn Cài đặt ứng dụng hoặc Thêm vào màn hình chính |
 | Mac, Windows | Chrome hoặc Edge: biểu tượng cài đặt ở cuối thanh địa chỉ |
 
-Trên iPhone, app dùng sổ riêng với Safari. Muốn giữ sổ cũ thì vào Cài đặt, bấm Copy sổ, rồi Khôi phục trong app. Đọc PDF và ảnh khi mất mạng chỉ được sau khi đã dùng chức năng đó một lần lúc có mạng.
+Trên iPhone, app dùng sổ riêng với Safari. Muốn giữ sổ cũ thì vào Cài đặt, bấm Copy sổ, rồi Khôi phục trong app. Đọc PDF và chữ trong ảnh khi mất mạng chỉ được sau khi đã dùng chức năng đó một lần lúc có mạng.
 
 ## Các file
 
@@ -27,7 +27,8 @@ Trên iPhone, app dùng sổ riêng với Safari. Muốn giữ sổ cũ thì và
 | `vietqr.js` | Phần lõi, dùng lại được ở hệ thống khác |
 | `index.html` | Giao diện |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Phần cài app và chạy khi mất mạng |
-| `pdfjs/`, `ocr/` | Thư viện đọc PDF và ảnh, chỉ tải khi cần |
+| `qr/` | Thư viện đọc mã QR trong ảnh |
+| `pdfjs/`, `ocr/` | Thư viện đọc PDF và chữ trong ảnh, chỉ tải khi cần |
 | `may-chu/` | Máy chủ nhỏ nhận giao dịch từ SePay, có [hướng dẫn riêng](may-chu/README.md) |
 
 ## Dùng cho hệ thống khác
@@ -87,6 +88,7 @@ Nếu dự án có `"type": "module"` trong `package.json`, đổi tên file th�
 | Hàm | Trả về |
 |---|---|
 | `vietqr({bin, acct, amount, memo})` | Chuỗi VietQR. Hàm không tự kiểm tra dữ liệu, xem các điều kiện ở dưới |
+| `readVietQR(text)` | Đọc ngược chuỗi VietQR: `{bin, acct, amount, memo, name}`, hoặc `{error}` |
 | `qrSVG(text)` | Ảnh mã QR dạng SVG |
 | `qrMatrix(text)` | Lưới ô 0/1, để tự vẽ |
 | `findBank(text)` | Mã BIN, hoặc `""` nếu không chắc |
@@ -152,4 +154,4 @@ Thử trên máy: `python3 -m http.server 8000`, rồi mở `http://localhost:80
 
 ## Thư viện đi kèm
 
-[pdf.js](https://github.com/mozilla/pdf.js) 5.4.530 và [tesseract.js](https://github.com/naptha/tesseract.js) 7.0.0, giấy phép Apache 2.0. Dữ liệu tiếng Việt từ gói `@tesseract.js-data/vie` 1.0.0.
+[jsQR](https://github.com/cozmo/jsQR) 1.4.0, [pdf.js](https://github.com/mozilla/pdf.js) 5.4.530 và [tesseract.js](https://github.com/naptha/tesseract.js) 7.0.0, giấy phép Apache 2.0. Dữ liệu tiếng Việt từ gói `@tesseract.js-data/vie` 1.0.0.

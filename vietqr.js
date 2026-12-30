@@ -304,9 +304,28 @@ function check(it,list,book,history,prefix){
   return {errors,warns,changed,amount,memo,bank};
 }
 
+// Đọc ngược chuỗi trong mã VietQR. Trả {bin,acct,amount,memo,name}, hoặc {error} nếu không dùng được.
+function readVietQR(text){
+  const raw=String(text||"").trim(),bytes=Array.from(new TextEncoder().encode(raw),b=>String.fromCharCode(b)).join("");
+  if(!raw.startsWith("0002")) return {error:"Mã QR này không phải mã chuyển khoản ngân hàng."};
+  if(!/6304[0-9A-F]{4}$/i.test(bytes)||crc16(bytes.slice(0,-4))!==bytes.slice(-4).toUpperCase()) return {error:"Mã QR bị hỏng hoặc thiếu dữ liệu, không dùng được."};
+  const split=s=>{const o={};for(let i=0;i<s.length;){const n=s.slice(i+2,i+4),v=s.slice(i+4,i+4+ +n);if(!/^\d\d$/.test(s.slice(i,i+2))||!/^\d\d$/.test(n)||v.length!==+n)return null;o[s.slice(i,i+2)]=v;i+=4+ +n}return o};
+  // Độ dài có nơi tính theo chữ, có nơi tính theo byte.
+  let t=split(raw),utf=x=>x;
+  if(!t){t=split(bytes);utf=x=>new TextDecoder().decode(Uint8Array.from(x,c=>c.charCodeAt(0)))}
+  const m=t&&t["38"]&&split(t["38"]),to=m&&m["01"]&&split(m["01"]);
+  if(!to||m["00"]!=="A000000727") return {error:"Mã QR này không chứa số tài khoản ngân hàng (có thể là mã ví điện tử hoặc cổng thanh toán)."};
+  if(m["02"]==="QRIBFTTC") return {error:"Mã QR này chuyển tới số thẻ, app chỉ hỗ trợ số tài khoản."};
+  if(!bankOf(to["00"])) return {error:"Chưa nhận ra ngân hàng trong mã QR (mã "+(to["00"]||"trống")+")."};
+  if(!okAcct(to["01"]||"")) return {error:"Số tài khoản trong mã QR sai định dạng."};
+  if(t["53"]&&t["53"]!=="704") return {error:"Mã QR này không dùng tiền Việt Nam."};
+  const a=t["54"]||"",amount=/^\d{1,13}(\.0{1,2})?$/.test(a)&&parseInt(a)>0?parseInt(a):null,more=t["62"]?split(t["62"])||{}:{};
+  return {bin:to["00"],acct:to["01"],amount,memo:utf(more["08"]||"").trim(),name:utf(t["59"]||"").trim()};
+}
+
 // Vẽ mã QR thành chuỗi SVG (đã có viền trắng 4 ô theo chuẩn).
 function qrSVG(text){
   const m=qrMatrix(text),n=m.length+8;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges" role="img" aria-label="Mã VietQR chuyển tiền"><rect width="${n}" height="${n}" fill="#fff"/><path d="${m.map((r,y)=>r.map((b,x)=>b?`M${x+4} ${y+4}h1v1h-1z`:"").join("")).join("")}"/></svg>`;
 }
-if(typeof module!=="undefined"&&module.exports) module.exports={BANKS,bankOf,findBank,cleanAcct,okAcct,cleanMemo,readAmount,readChat,readPaste,parseInvoice,vietqr,qrMatrix,qrSVG,check};
+if(typeof module!=="undefined"&&module.exports) module.exports={BANKS,bankOf,findBank,cleanAcct,okAcct,cleanMemo,readAmount,readChat,readPaste,parseInvoice,vietqr,readVietQR,qrMatrix,qrSVG,check};

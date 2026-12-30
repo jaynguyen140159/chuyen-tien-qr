@@ -71,7 +71,11 @@ dd{margin:0;order:2;text-align:right;font-weight:650;overflow-wrap:anywhere;max-
 .acts{display:flex;gap:4px;flex-basis:100%;margin:-4px 0 -4px -10px}.acts button{border:0;background:none;color:var(--pen)}
 .head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.head h2,.big{font-size:26px;letter-spacing:-.015em;margin:0}
 #more{margin-top:10px}.ask{border-top:1px solid var(--line);padding:14px 0}.ask .two{margin:10px 0 0}.ask label{font-size:15px}.ask input{margin-top:4px}.ask button.main{min-height:44px}
-.set{border-top:1px solid var(--line);padding:22px 0}.set:first-of-type{border:0;padding-top:16px}.set ol{margin:0;padding-left:22px}
+.set{border-top:1px solid var(--line)}.set:last-of-type{border-bottom:1px solid var(--line)}.big{margin-bottom:14px}
+.set summary{list-style:none;display:flex;align-items:center;gap:12px;padding:14px 4px;min-height:64px;font-size:17px}.set summary::-webkit-details-marker{display:none}
+.set summary span{flex:1;min-width:0}.set summary small{display:block;font-size:14px;font-weight:400;color:var(--mute)}.set small span{display:inline}
+.set summary::after{content:"";width:9px;height:9px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(45deg);margin:-4px 6px 0 0;flex:none}.set[open] summary::after{transform:rotate(-135deg);margin-top:4px}
+.set[open] summary{color:var(--pen)}.set .in{padding:2px 4px 24px}.set ol{margin:0;padding-left:22px}
 .set input[type=file]{border:0;background:none;padding:10px 0}
 #jump{display:none}
 @media(max-width:860px){
@@ -140,19 +144,19 @@ dd{margin:0;order:2;text-align:right;font-weight:650;overflow-wrap:anywhere;max-
 </div>
 <div class="narrow" data-view="set" hidden>
 <h2 class="big">Cài đặt</h2>
-<section class="set" id="setup"><h2>Cài thành app</h2><p class="mute">App có biểu tượng riêng, mở toàn màn hình và tạo mã được cả khi mất mạng.</p><button id="install" class="main" style="max-width:320px" hidden>Cài app vào máy này</button><ol id="how"></ol></section>
-<section class="set"><h2>Sao lưu, chuyển sổ sang máy khác</h2>
+<details class="set" name="caidat" id="setup"><summary><span>Cài thành app<small>Biểu tượng riêng, chạy khi mất mạng</small></span></summary><div class="in"><p class="mute">App có biểu tượng riêng, mở toàn màn hình và tạo mã được cả khi mất mạng.</p><button id="install" class="main" style="max-width:320px" hidden>Cài app vào máy này</button><ol id="how"></ol></div></details>
+<details class="set" name="caidat"><summary><span>Sao lưu, chuyển sổ sang máy khác<small>Giữ sổ khi đổi máy</small></span></summary><div class="in">
 <p class="mute">Sổ chỉ nằm trên máy này. Sang máy khác hoặc cài app mới: copy sổ ở đây, dán vào ô dưới ở bên kia rồi bấm Khôi phục.</p>
 <div class="two"><button id="bkCopy">Copy sổ</button><button id="bkFile">Tải file sao lưu</button></div>
 <label for="bkText" class="mute">Dán nội dung sao lưu, hoặc chọn file:</label>
 <textarea id="bkText" style="height:88px;margin-top:4px" spellcheck="false"></textarea>
 <input type="file" id="bkPick" accept=".json,application/json" aria-label="Chọn file sao lưu">
-<button id="bkLoad">Khôi phục</button><p class="mute" id="bkMsg" role="status" style="margin:8px 0 0"></p></section>
-<section class="set"><h2>Kết nối SePay</h2><p class="mute">SePay báo tiền vào tài khoản, nhân viên thấy ngay khách đã trả hay chưa. Cần tài khoản SePay và một máy chủ nhỏ, làm một lần theo <a href="https://github.com/jaynguyen140159/chuyen-tien-qr/blob/main/may-chu/README.md" target="_blank" rel="noopener">hướng dẫn cài đặt</a>.</p>
+<button id="bkLoad">Khôi phục</button><p class="mute" id="bkMsg" role="status" style="margin:8px 0 0"></p></div></details>
+<details class="set" name="caidat"><summary><span>Kết nối SePay<small><span id="sNow"></span></small></span></summary><div class="in"><p class="mute">SePay báo tiền vào tài khoản, nhân viên thấy ngay khách đã trả hay chưa. Cần tài khoản SePay và một máy chủ nhỏ, làm một lần theo <a href="https://github.com/jaynguyen140159/chuyen-tien-qr/blob/main/may-chu/README.md" target="_blank" rel="noopener">hướng dẫn cài đặt</a>.</p>
 <label class="mute" for="sUrl">Địa chỉ máy chủ</label><input id="sUrl" type="url" autocomplete="off" spellcheck="false" placeholder="https://nhan-tien.tenban.workers.dev" style="margin:4px 0 12px">
 <label class="mute" for="sKey">Khóa app</label><input id="sKey" type="password" autocomplete="off" style="margin:4px 0 12px">
-<div class="two"><button id="sOn">Kết nối</button><button id="sOff">Ngắt kết nối</button></div><p class="mute" id="sMsg" role="status" style="margin:0"></p></section>
-<section class="set"><h2>Riêng tư</h2><p class="mute" style="margin:0">Tin nhắn, hóa đơn và sổ được xử lý ngay trên máy, không gửi đi đâu. Nếu bật SePay, app chỉ tải danh sách tiền vào từ máy chủ của bạn. App không tự chuyển tiền.</p></section>
+<div class="two"><button id="sOn">Kết nối</button><button id="sOff">Ngắt kết nối</button></div><p class="mute" id="sMsg" role="status" style="margin:0"></p></div></details>
+<details class="set" name="caidat"><summary><span>Riêng tư<small>Dữ liệu nằm ở đâu</small></span></summary><div class="in"><p class="mute" style="margin:0">Tin nhắn, hóa đơn và sổ được xử lý ngay trên máy, không gửi đi đâu. Nếu bật SePay, app chỉ tải danh sách tiền vào từ máy chủ của bạn. App không tự chuyển tiền.</p></div></details>
 </div>
 </main>
 </div>
@@ -349,7 +353,7 @@ async function poll(){
 const watching=()=>!document.hidden&&!document.querySelector('[data-view="get"]').hidden;
 setInterval(()=>{if(watching()&&S.asks.some(a=>!isDone(a)))poll()},5000);
 document.addEventListener("visibilitychange",()=>{if(watching())poll()});
-function drawSync(){$("sUrl").value=S.sync.url;$("sKey").value=S.sync.key;$("sOff").hidden=!S.sync.url;$("sMsg").textContent=S.sync.url?"Đang kết nối bằng khóa "+(S.sync.staff?"nhân viên.":"quản lý."):""}
+function drawSync(){$("sNow").textContent=S.sync.url?"Đang nối, khóa "+(S.sync.staff?"nhân viên":"quản lý"):"Chưa nối";$("sUrl").value=S.sync.url;$("sKey").value=S.sync.key;$("sOff").hidden=!S.sync.url;$("sMsg").textContent=S.sync.url?"Đang kết nối bằng khóa "+(S.sync.staff?"nhân viên.":"quản lý."):""}
 $("sOn").onclick=async()=>{
   let u;try{u=new URL($("sUrl").value.trim())}catch{}
   const k=$("sKey").value.trim();
@@ -361,11 +365,13 @@ $("sOn").onclick=async()=>{
 };
 $("sOff").onclick=()=>{S.sync={url:"",key:"",seq:0};save();drawSync();$("netMsg").textContent="";drawAsks();$("sMsg").textContent="Đã ngắt kết nối, khóa đã xóa khỏi máy này."};
 
+for(const d of document.querySelectorAll(".set"))d.addEventListener("toggle",()=>{if(d.open)for(const o of document.querySelectorAll(".set"))if(o!==d)o.open=false});
+
 // ---------- Chuyển mục ----------
 function view(v){
   for(const d of document.querySelectorAll("[data-view]"))d.hidden=d.dataset.view!==v;
   for(const b of document.querySelectorAll("[data-go]"))b.dataset.go===v?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current");
-  if(v==="get"){fillMine();drawAsks();poll()}if(v==="set")drawSync();placeJump();
+  if(v==="get"){fillMine();drawAsks();poll()}if(v==="set"){drawSync();for(const d of document.querySelectorAll(".set"))d.open=false}placeJump();
   scrollTo(0,0);
 }
 for(const b of document.querySelectorAll("[data-go]"))b.onclick=()=>view(b.dataset.go);

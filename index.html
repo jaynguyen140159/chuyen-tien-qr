@@ -485,10 +485,10 @@ function imageButtons(m,it,c){
   const say=el("p",{className:"mute"});say.setAttribute("role","status");
   const copy=el("button",{textContent:"Copy ảnh mã"}),get=el("button",{textContent:"Tải ảnh"});
   const download=async()=>{const a=el("a",{href:URL.createObjectURL(await png()),download:`QR-${(key(it.name)||it.acct).slice(0,30)}-${c.amount}.png`});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
-  copy.onclick=async()=>{try{await navigator.clipboard.write([new ClipboardItem({"image/png":png()})]);say.textContent="Đã copy. Mở Zalo rồi dán (Cmd+V hoặc Ctrl+V) để gửi."}
+  copy.onclick=async()=>{try{await navigator.clipboard.write([new ClipboardItem({"image/png":png()})]);say.parentNode.querySelector(".shot")?.remove();copy.textContent="Đã copy";setTimeout(()=>copy.textContent="Copy ảnh mã",2500);say.textContent="Mở Zalo rồi dán (Cmd+V hoặc Ctrl+V) để gửi."}
     catch{ // Trình duyệt không cho copy tự động: đưa ảnh ra để người dùng tự copy.
-      say.textContent="Trình duyệt này không cho copy tự động. Bấm chuột phải vào ảnh dưới và chọn Copy ảnh, hoặc kéo ảnh sang Zalo.";
-      say.parentNode.querySelector(".shot")?.remove();say.after(el("img",{className:"shot",alt:"Ảnh mã QR chuyển tiền",src:drawImage(m,it,c).toDataURL("image/png")}))}};
+      say.textContent="Trình duyệt này chặn nút copy. Hãy mở trang bằng Safari hoặc Chrome, hoặc bấm Tải ảnh rồi gửi file. Cũng có thể kéo ảnh dưới đây sang Zalo.";
+      say.parentNode.querySelector(".shot")?.remove();say.after(el("img",{className:"shot",alt:"Ảnh mã QR chuyển tiền",src:drawImage(m,it,c).toDataURL("image/png")}));say.scrollIntoView({block:"center"})}};
   get.onclick=async()=>{await download();say.textContent="Ảnh được lưu vào thư mục Tải về (Downloads)."};
   // Điện thoại: mở bảng chia sẻ của máy, chọn thẳng Zalo hoặc Lưu hình ảnh.
   const probe=new File([""],"qr.png",{type:"image/png"});
@@ -654,7 +654,7 @@ $("pasteBtn").onclick=async()=>{
     if(t)return await readInvoices([new File([await i.getType(t)],"ảnh đã dán",{type:t})]);
     if(i.types.includes("text/plain")){const s=await (await i.getType("text/plain")).text();$("msg").value=s;return load(s)}}
     $("invMsg").textContent="Chưa có ảnh hay chữ nào được copy.";
-  }catch{$("invMsg").textContent="Trình duyệt không cho dán bằng nút. Bấm giữ ô tin nhắn rồi chọn Dán, hoặc chọn ảnh bằng nút bên cạnh."}
+  }catch{$("invMsg").textContent=touch?"Trình duyệt không cho dán bằng nút. Bấm giữ ô tin nhắn rồi chọn Dán, hoặc chọn ảnh bằng nút bên cạnh.":"Trình duyệt chặn nút dán. Bấm vào ô tin nhắn rồi nhấn Cmd+V (Windows: Ctrl+V)."}
 };
 $("invPick").onchange=async()=>{const f=[...$("invPick").files];$("invPick").value="";if(f.length)await readInvoices(f)};
 addEventListener("dragover",e=>{if(e.dataTransfer?.types.includes("Files"))e.preventDefault()});

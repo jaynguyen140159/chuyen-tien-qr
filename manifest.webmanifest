@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "Chuyển tiền QR",
+  "short_name": "Chuyển tiền QR",
+  "description": "Tạo mã VietQR từ tin nhắn, hóa đơn hoặc nhập tay.",
+  "lang": "vi",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#e8edf6",
+  "theme_color": "#e8edf6",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

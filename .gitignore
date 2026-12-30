@@ -15,3 +15,13 @@
 !ocr/tesseract-core-relaxedsimd-lstm.wasm.js
 !ocr/vie.traineddata.gz
 !ocr/LICENSE
+!vietqr.js
+!sw.js
+!manifest.webmanifest
+!icons/
+!icons/icon-180.png
+!icons/icon-192.png
+!icons/icon-512.png
+!may-chu/
+!may-chu/worker.js
+!may-chu/README.md

@@ -5,10 +5,10 @@ App tạo mã VietQR cho khoản cần chuyển và khoản cần nhận. Mở t
 Dùng thử: https://jaynguyen140159.github.io/chuyen-tien-qr/
 
 - **Chuyển tiền:** dán tin nhắn, dán ảnh mã QR, đọc hóa đơn (ảnh, PDF, XML) hoặc nhập tay. Quét mã bằng app ngân hàng, chỉ còn nhập OTP.
-- **Nhận tiền:** tạo mã có số tiền và mã nhận diện riêng. Nối SePay thì nhân viên thấy ngay khách đã trả hay chưa.
+- **Nhận tiền:** tạo mã có số tiền và mã nhận diện riêng. Nối BankOpenAPI hoặc SePay thì nhân viên thấy ngay khách đã trả hay chưa.
 - **Sổ chi:** lưu khoản đã chuyển, tìm lại, cảnh báo trả trùng, tải về Excel.
 
-Tin nhắn, hóa đơn và sổ nằm trên máy người dùng. Trang chỉ gọi ra ngoài khi bật SePay, và chỉ tới máy chủ của chính bạn.
+Tin nhắn, hóa đơn và sổ nằm trên máy người dùng. Trang chỉ gọi ra ngoài khi bật Tự báo tiền vào, và chỉ tới máy chủ của chính bạn.
 
 ## Cài thành app
 
@@ -29,7 +29,7 @@ Trên iPhone, app dùng sổ riêng với Safari. Muốn giữ sổ cũ thì và
 | `sw.js`, `manifest.webmanifest`, `icons/` | Phần cài app và chạy khi mất mạng |
 | `qr/` | Thư viện đọc mã QR trong ảnh |
 | `pdfjs/`, `ocr/` | Thư viện đọc PDF và chữ trong ảnh, chỉ tải khi cần |
-| `may-chu/` | Máy chủ nhỏ nhận giao dịch từ SePay, có [hướng dẫn riêng](may-chu/README.md) |
+| `may-chu/` | Máy chủ nhỏ nhận giao dịch từ BankOpenAPI hoặc SePay, có [hướng dẫn riêng](may-chu/README.md) |
 
 ## Dùng cho hệ thống khác
 

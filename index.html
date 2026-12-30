@@ -157,13 +157,14 @@ dd{margin:0;order:2;text-align:right;font-weight:650;overflow-wrap:anywhere;max-
 <details class="own" id="own"><summary id="ownSum">Tài khoản nhận tiền</summary>
 <div class="f first"><label>Ngân hàng<input id="mBank" list="banks" autocomplete="off" placeholder="Gõ tên, ví dụ: vcb"></label><datalist id="banks"></datalist>
 <label>Số tài khoản<input id="mAcct" class="num" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+<p class="mute wide" style="margin:0">Dùng BankOpenAPI hoặc SePay mà được cấp số tài khoản ảo (VA) thì nhập số VA đó. Khách chuyển vào số chính thì app không được báo.</p>
 <label class="wide">Tên chủ tài khoản<input id="mName" autocomplete="off" autocapitalize="characters"></label>
 <div class="wide"><button id="mSave">Lưu tài khoản nhận</button><div id="mMsg" role="status"></div></div></div></details>
 <form class="f first" id="askForm"><label>Số tiền cần nhận<span class="money"><input id="rAmount" class="num" inputmode="numeric" autocomplete="off" placeholder="5.000.000"><b>VNĐ</b></span></label>
-<label>Khách hoặc ghi chú (không bắt buộc)<input id="rNote" autocomplete="off" maxlength="60" placeholder="Ví dụ: Chị Lan đặt cọc"></label>
+<label>Khách hoặc ghi chú (không bắt buộc)<input id="rNote" autocomplete="off" maxlength="60" placeholder="Ví dụ: Vé 1024 chị Lan"></label>
 <div class="wide"><button class="main" type="submit">Tạo mã nhận tiền</button><div id="rMsg" role="status"></div></div></form>
 <div id="asksBox" style="margin-top:28px"><h2>Các khoản cần nhận</h2><p class="mute" id="netMsg" role="status"></p><div id="asks"></div></div>
-<div id="gotBox" style="margin-top:28px" hidden><h2>Tiền vào gần đây</h2><div id="got"></div></div>
+<div id="gotBox" style="margin-top:28px" hidden><h2>Tiền vào có mã</h2><div id="got"></div><details id="restBox" style="margin-top:12px"><summary class="mute" id="restSum" style="cursor:pointer;padding:12px 0"></summary><div id="rest"></div></details></div>
 </section>
 <section class="slip" id="rSlip" aria-label="Phiếu nhận tiền"><div class="paper"><h2>Phiếu nhận tiền</h2><div id="rSum" class="sum num"></div><div id="rQr" class="qr" aria-live="polite"></div><div id="rInfo"></div></div></section>
 </div>
@@ -182,11 +183,11 @@ dd{margin:0;order:2;text-align:right;font-weight:650;overflow-wrap:anywhere;max-
 <textarea id="bkText" style="height:88px;margin-top:4px" spellcheck="false"></textarea>
 <input type="file" id="bkPick" accept=".json,application/json" aria-label="Chọn file sao lưu">
 <button id="bkLoad">Khôi phục</button><p class="mute" id="bkMsg" role="status" style="margin:8px 0 0"></p></div></details>
-<details class="set" name="caidat"><summary><span>Kết nối SePay<small><span id="sNow"></span></small></span></summary><div class="in"><p class="mute">SePay báo tiền vào tài khoản, nhân viên thấy ngay khách đã trả hay chưa. Cần tài khoản SePay và một máy chủ nhỏ, làm một lần theo <a href="https://github.com/jaynguyen140159/chuyen-tien-qr/blob/main/may-chu/README.md" target="_blank" rel="noopener">hướng dẫn cài đặt</a>.</p>
+<details class="set" name="caidat"><summary><span>Tự báo tiền vào<small><span id="sNow"></span></small></span></summary><div class="in"><p class="mute">Khách chuyển tiền là phiếu tự đổi sang Đã nhận. Chỉ báo khoản có mã, khoản khác được gom riêng. Cần tài khoản BankOpenAPI hoặc SePay và một máy chủ nhỏ, làm một lần theo <a href="https://github.com/jaynguyen140159/chuyen-tien-qr/blob/main/may-chu/README.md" target="_blank" rel="noopener">hướng dẫn cài đặt</a>.</p>
 <label class="mute" for="sUrl">Địa chỉ máy chủ</label><input id="sUrl" type="url" autocomplete="off" spellcheck="false" placeholder="https://nhan-tien.tenban.workers.dev" style="margin:4px 0 12px">
 <label class="mute" for="sKey">Khóa app</label><input id="sKey" type="password" autocomplete="off" style="margin:4px 0 12px">
 <div class="two"><button id="sOn">Kết nối</button><button id="sOff">Ngắt kết nối</button></div><p class="mute" id="sMsg" role="status" style="margin:0"></p></div></details>
-<details class="set" name="caidat"><summary><span>Riêng tư<small>Dữ liệu nằm ở đâu</small></span></summary><div class="in"><p class="mute" style="margin:0">Tin nhắn, hóa đơn và sổ được xử lý ngay trên máy, không gửi đi đâu. Nếu bật SePay, app chỉ tải danh sách tiền vào từ máy chủ của bạn. App không tự chuyển tiền.</p></div></details>
+<details class="set" name="caidat"><summary><span>Riêng tư<small>Dữ liệu nằm ở đâu</small></span></summary><div class="in"><p class="mute" style="margin:0">Tin nhắn, hóa đơn và sổ được xử lý ngay trên máy, không gửi đi đâu. Nếu bật Tự báo tiền vào, app chỉ tải danh sách tiền vào từ máy chủ của bạn. App không tự chuyển tiền.</p></div></details>
 </div>
 </main>
 </div>
@@ -366,7 +367,9 @@ function drawAsks(){
     go.onclick=()=>{S.ask=a.id;save();drawAsks();if(innerWidth<=860)$("rSlip").scrollIntoView({block:"start"})};
     return el("div",{className:"line"+(a.id===S.ask?" on":"")},go,el("b",{className:"num",textContent:vnd(a.amount)}))}));
   $("gotBox").hidden=!S.got.length;
-  $("got").replaceChildren(...S.got.slice(-20).reverse().map(g=>el("div",{className:"line"},el("span",{},g.content||"Không có nội dung",el("small",{textContent:`${g.at} · ${g.bank} ${g.acct}`}),...(S.asks.some(a=>hit(a,g))?[]:[el("small",{textContent:"Chưa khớp khoản nào"})])),el("b",{className:"num",textContent:"+"+vnd(g.amount)}))));
+  const row=g=>el("div",{className:"line"},el("span",{},g.content||"Không có nội dung",el("small",{textContent:`${g.at} · ${g.bank} ${g.acct}`}),...(S.asks.some(a=>hit(a,g))?[]:[el("small",{textContent:"Chưa khớp phiếu nào trên máy này"})])),el("b",{className:"num",textContent:"+"+vnd(g.amount)})),own=S.got.filter(coded),rest=S.got.filter(g=>!coded(g));
+  $("got").replaceChildren(...(own.length?own.slice(-20).reverse().map(row):[el("p",{className:"mute",textContent:"Chưa có khoản nào có mã."})]));
+  $("restBox").hidden=!rest.length;$("restSum").textContent=`${rest.length} khoản không có mã, không báo. Bấm để xem`;$("rest").replaceChildren(...rest.slice(-20).reverse().map(row));
   const a=S.asks.find(x=>x.id===S.ask),q=$("rQr"),info=$("rInfo");info.replaceChildren();
   $("rSum").replaceChildren(...money(a?.amount||0));$("rSum").className="sum num"+(a?"":" none");
   if(!a) return q.replaceChildren(el("div",{className:"ghost",textContent:"Nhập số tiền rồi tạo mã. Gửi mã cho khách quét, nội dung đã có sẵn mã nhận diện."}));
@@ -375,8 +378,10 @@ function drawAsks(){
   if(isDone(a)){q.replaceChildren(el("div",{className:"seal"},"Đã nhận",el("small",{textContent:a.got?clock(a.paidAt):"Tự ghi "+clock(a.paidAt)})));info.append(details(it,c));if(a.got>a.amount)info.append(el("div",{className:"msg warn",textContent:t}));info.append(del);return}
   const text=vietqr({bin:a.to.bin,acct:it.acct,amount:c.amount,memo:c.memo});q.innerHTML=qrSVG(text);
   const hand=el("button",{className:"main",textContent:"Tôi đã thấy tiền vào"});hand.onclick=()=>{a.hand=true;a.paidAt=Date.now();save();drawAsks()};
-  info.append(details(it,c),...imageButtons(qrMatrix(text),it,c),el("div",{className:"msg warn",style:"margin:0 0 12px",textContent:a.got?t+". Chờ khách chuyển nốt.":S.sync.url?"Đang chờ tiền vào. Chỉ giao hàng khi phiếu hiện Đã nhận, không dựa vào ảnh chụp của khách.":"Chưa nối SePay: kiểm tra tiền trong app ngân hàng rồi bấm nút dưới."}),...(S.sync.staff?[]:[hand]),del);
+  info.append(details(it,c),...imageButtons(qrMatrix(text),it,c),el("div",{className:"msg warn",style:"margin:0 0 12px",textContent:a.got?t+". Chờ khách chuyển nốt.":S.sync.url?"Đang chờ tiền vào. Chỉ giao hàng khi phiếu hiện Đã nhận, không dựa vào ảnh chụp của khách.":"Chưa bật Tự báo tiền vào: kiểm tra tiền trong app ngân hàng rồi bấm nút dưới."}),...(S.sync.staff?[]:[hand]),del);
 }
+// Có mã: khớp một phiếu trên máy này, hoặc nội dung có mã đúng dạng (phiếu tạo ở máy khác).
+const coded=g=>S.asks.some(a=>hit(a,g))||/(^|[^A-Z0-9])TT[2-9A-HJKMNP-Z]{7}([^A-Z0-9]|$)/.test((g.content+" "+g.code).toUpperCase());
 const hit=(a,g)=>key(g.content+" "+g.code).includes(a.code);
 let polling=false;
 async function pull(sync){
